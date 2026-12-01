@@ -24,15 +24,18 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _unfocus(PointerDownEvent event) {
+  void _unfocus() {
     FocusManager.instance.primaryFocus?.unfocus();
   }
 
   Future<void> _login() async {
     if (_busy) return;
-    if (_formKey.currentState!.validate() == false) return;
 
-    FocusManager.instance.primaryFocus?.unfocus();
+    final form = _formKey.currentState;
+
+    if (form == null || !form.validate()) return;
+
+    _unfocus();
 
     setState(() {
       _busy = true;
@@ -45,6 +48,65 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() {
       _busy = false;
     });
+  }
+
+  Widget _emailField() {
+    return TextFormField(
+      controller: _email,
+      decoration: const InputDecoration(
+        labelText: 'Email',
+        hintText: 'name@example.com',
+      ),
+      keyboardType: TextInputType.emailAddress,
+      autocorrect: false,
+      textInputAction: TextInputAction.next,
+      onTapOutside: (_) => _unfocus(),
+      validator: (value) {
+        final email = (value ?? '').trim();
+        final at = email.indexOf('@');
+        final dot = email.indexOf('.', at + 1);
+
+        if (at < 1 || dot <= at + 1 || dot == email.length - 1) {
+          return 'Email looks wrong';
+        }
+
+        return null;
+      },
+    );
+  }
+
+  Widget _passwordField() {
+    return TextFormField(
+      controller: _password,
+      decoration: const InputDecoration(
+        labelText: 'Password',
+        helperText: 'At least 8 characters',
+      ),
+      obscureText: true,
+      autocorrect: false,
+      enableSuggestions: false,
+      textInputAction: TextInputAction.done,
+      onTapOutside: (_) => _unfocus(),
+      onFieldSubmitted: (_) => _login(),
+      validator: (value) {
+        if ((value ?? '').length < 8) return 'Password is too short';
+
+        return null;
+      },
+    );
+  }
+
+  Widget _submitButton() {
+    return FilledButton(
+      onPressed: _busy ? null : _login,
+      child: _busy
+          ? const SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Text('Sign in'),
+    );
   }
 
   @override
@@ -67,58 +129,11 @@ class _LoginScreenState extends State<LoginScreen> {
                     style: TextStyle(fontSize: 28, fontWeight: FontWeight.w500),
                   ),
                   const SizedBox(height: 24),
-                  TextFormField(
-                    controller: _email,
-                    decoration: const InputDecoration(
-                      labelText: 'Email',
-                      hintText: 'name@example.com',
-                    ),
-                    keyboardType: TextInputType.emailAddress,
-                    autocorrect: false,
-                    textInputAction: TextInputAction.next,
-                    onTapOutside: _unfocus,
-                    validator: (value) {
-                      final email = (value ?? '').trim();
-                      final at = email.indexOf('@');
-                      final dot = email.indexOf('.', at + 1);
-
-                      if (at < 1 || dot <= at + 1 || dot == email.length - 1) {
-                        return 'Email looks wrong';
-                      }
-                      return null;
-                    },
-                  ),
+                  _emailField(),
                   const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _password,
-                    decoration: const InputDecoration(
-                      labelText: 'Password',
-                      helperText: 'At least 8 characters',
-                    ),
-                    obscureText: true,
-                    autocorrect: false,
-                    enableSuggestions: false,
-                    textInputAction: TextInputAction.done,
-                    onTapOutside: _unfocus,
-                    onFieldSubmitted: (_) => _login(),
-                    validator: (value) {
-                      if ((value ?? '').length < 8) {
-                        return 'Password is too short';
-                      }
-                      return null;
-                    },
-                  ),
+                  _passwordField(),
                   const SizedBox(height: 24),
-                  FilledButton(
-                    onPressed: _busy ? null : _login,
-                    child: _busy
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('Sign in'),
-                  ),
+                  _submitButton(),
                 ],
               ),
             ),

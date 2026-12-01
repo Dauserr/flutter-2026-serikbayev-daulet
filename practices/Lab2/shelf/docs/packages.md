@@ -1,7 +1,7 @@
 # Package verdicts
 
 - **http 1.6.0** - Verified publisher flutter.dev, released in 2026, all six platforms, 160 pub points, BSD-3-Clause, depends on the platform HTTP implementations; used in `core/api/api_client.dart`.
-- **provider 6.1.5+1** - Publisher dash-overflow.dev, released in 2026, all six platforms, 160 pub points, MIT, no runtime dependencies beyond Flutter; used by `CatalogueModel` and `ShelfModel`.
+- **provider 6.1.5+1** - Publisher dash-overflow.dev, released in 2026, all six platforms, 160 pub points, MIT, no runtime dependencies beyond Flutter; used by `CatalogueModel`, `ShelfModel`, `InsightsModel` and `SettingsModel`.
 - **shared_preferences 2.5.6** - Verified publisher flutter.dev, released in October 2026, all six platforms, 160 pub points, BSD-3-Clause, depends on the platform preference packages; used for dark mode and the default shelf filter.
 - **flutter_secure_storage 11.2.0** - Third-party publisher steenbakker.dev, released in September 2026, all six platforms, 160 pub points, BSD-3-Clause, depends on the platform secure-storage packages; used by `SecureStore`.
 - **path_provider 2.1.6** - Verified publisher flutter.dev, released in June 2026, Android/iOS/Linux/macOS/Windows, 160 pub points, BSD-3-Clause, depends on platform path packages; used for `books.json` in Documents.

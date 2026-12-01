@@ -14,11 +14,15 @@ class ApiClient {
     required this.store,
     http.Client? client,
     this.host = 'openlibrary.org',
+    this.onUnauthorized,
+    this.sendAuth = true,
   }) : _client = client ?? http.Client();
 
   final SecureStore store;
   final http.Client _client;
-  String host;
+  final String host;
+  final VoidCallback? onUnauthorized;
+  final bool sendAuth;
 
   Map<String, String> get headers => const {'Accept': 'application/json'};
 
@@ -85,7 +89,7 @@ class ApiClient {
   dynamic decode(http.Response response) => _decode(response);
 
   Future<Map<String, String>> _requestHeaders() async {
-    final token = await store.readToken();
+    final token = sendAuth ? await store.readToken() : null;
 
     return {...headers, if (token != null) 'Authorization': 'Bearer $token'};
   }
@@ -108,6 +112,7 @@ class ApiClient {
 
   void _check(http.Response response) {
     if (response.statusCode == 401) {
+      onUnauthorized?.call();
       throw const UnauthorizedException();
     }
 

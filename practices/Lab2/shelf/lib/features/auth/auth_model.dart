@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../../core/storage/secure_store.dart';
@@ -25,6 +27,12 @@ class AuthModel extends ChangeNotifier {
     await _store.clear();
 
     token = null;
+    notifyListeners();
+  }
+
+  void expire() {
+    token = null;
+    unawaited(_store.clear());
     notifyListeners();
   }
 }

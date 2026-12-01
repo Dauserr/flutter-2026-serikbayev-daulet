@@ -31,7 +31,9 @@ class _ShelfFormScreenState extends State<ShelfFormScreen> {
   @override
   void initState() {
     super.initState();
+
     final entry = widget.entry;
+
     _status = entry?.status ?? 'want';
     _rating = entry?.rating;
     _targetDate =
@@ -51,6 +53,7 @@ class _ShelfFormScreenState extends State<ShelfFormScreen> {
 
   void _markDirty() {
     if (_dirty) return;
+
     setState(() {
       _dirty = true;
     });
@@ -86,7 +89,10 @@ class _ShelfFormScreenState extends State<ShelfFormScreen> {
 
   Future<void> _save() async {
     if (_saving) return;
-    if (_formKey.currentState!.validate() == false) return;
+
+    final form = _formKey.currentState;
+
+    if (form == null || !form.validate()) return;
 
     FocusManager.instance.primaryFocus?.unfocus();
 
@@ -102,7 +108,6 @@ class _ShelfFormScreenState extends State<ShelfFormScreen> {
         book?.authors.map((author) => author.name).join(', ') ??
         'Unknown author';
     final bookKey = entry?.bookKey ?? book?.key ?? '';
-
     final draft = ShelfEntry(
       id: entry?.id,
       bookKey: bookKey,
@@ -165,14 +170,122 @@ class _ShelfFormScreenState extends State<ShelfFormScreen> {
     Navigator.of(context).pop();
   }
 
+  Widget _bookField(String title) {
+    return TextFormField(
+      initialValue: title,
+      readOnly: true,
+      decoration: const InputDecoration(labelText: 'Book'),
+    );
+  }
+
+  Widget _statusField() {
+    return DropdownButtonFormField<String>(
+      initialValue: _status,
+      decoration: const InputDecoration(labelText: 'Status'),
+      items: const [
+        DropdownMenuItem(value: 'want', child: Text('Want to read')),
+        DropdownMenuItem(value: 'reading', child: Text('Reading')),
+        DropdownMenuItem(value: 'read', child: Text('Read')),
+      ],
+      onChanged: (value) {
+        if (value == null) return;
+
+        setState(() {
+          _status = value;
+          _dirty = true;
+        });
+      },
+    );
+  }
+
+  Widget _ratingField() {
+    return DropdownButtonFormField<String>(
+      initialValue: _rating?.toStringAsFixed(0) ?? 'none',
+      decoration: const InputDecoration(labelText: 'Rating'),
+      items: const [
+        DropdownMenuItem(value: 'none', child: Text('Not rated')),
+        DropdownMenuItem(value: '1', child: Text('1')),
+        DropdownMenuItem(value: '2', child: Text('2')),
+        DropdownMenuItem(value: '3', child: Text('3')),
+        DropdownMenuItem(value: '4', child: Text('4')),
+        DropdownMenuItem(value: '5', child: Text('5')),
+      ],
+      onChanged: (value) {
+        setState(() {
+          _rating = value == null || value == 'none'
+              ? null
+              : double.parse(value);
+          _dirty = true;
+        });
+      },
+    );
+  }
+
+  Widget _pagesField() {
+    return TextFormField(
+      controller: _pages,
+      decoration: const InputDecoration(labelText: 'Pages read'),
+      keyboardType: TextInputType.number,
+      textInputAction: TextInputAction.next,
+      onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
+      onChanged: (_) => _markDirty(),
+      validator: (value) {
+        final pages = int.tryParse((value ?? '').trim());
+
+        if (pages == null || pages < 0) {
+          return 'Enter a whole number of pages';
+        }
+
+        return null;
+      },
+    );
+  }
+
+  Widget _notesField() {
+    return TextFormField(
+      controller: _notes,
+      decoration: const InputDecoration(labelText: 'Notes'),
+      maxLines: 3,
+      onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
+      onChanged: (_) => _markDirty(),
+    );
+  }
+
+  Widget _dateField() {
+    return TextFormField(
+      readOnly: true,
+      controller: _date,
+      decoration: const InputDecoration(
+        labelText: 'Target date',
+        suffixIcon: Icon(Icons.calendar_month),
+      ),
+      onTap: _pickDate,
+    );
+  }
+
+  Widget _saveButton() {
+    return FilledButton(
+      onPressed: _saving ? null : _save,
+      child: _saving
+          ? const SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Text('Save'),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final title = widget.entry?.title ?? widget.book?.title ?? 'Book';
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
 
     return PopScope(
       canPop: !_dirty && !_saving,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop || _saving) return;
+
         _confirmDiscard();
       },
       child: Scaffold(
@@ -180,102 +293,26 @@ class _ShelfFormScreenState extends State<ShelfFormScreen> {
           title: Text(widget.entry == null ? 'Add to shelf' : 'Edit entry'),
         ),
         body: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.fromLTRB(16, 16, 16, keyboard + 24),
           child: Form(
             key: _formKey,
             autovalidateMode: AutovalidateMode.onUserInteraction,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TextFormField(
-                  initialValue: title,
-                  readOnly: true,
-                  decoration: const InputDecoration(labelText: 'Book'),
-                ),
+                _bookField(title),
                 const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: _status,
-                  decoration: const InputDecoration(labelText: 'Status'),
-                  items: const [
-                    DropdownMenuItem(
-                      value: 'want',
-                      child: Text('Want to read'),
-                    ),
-                    DropdownMenuItem(value: 'reading', child: Text('Reading')),
-                    DropdownMenuItem(value: 'read', child: Text('Read')),
-                  ],
-                  onChanged: (value) {
-                    if (value == null) return;
-                    setState(() {
-                      _status = value;
-                      _dirty = true;
-                    });
-                  },
-                ),
+                _statusField(),
                 const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: _rating?.toStringAsFixed(0) ?? 'none',
-                  decoration: const InputDecoration(labelText: 'Rating'),
-                  items: const [
-                    DropdownMenuItem(value: 'none', child: Text('Not rated')),
-                    DropdownMenuItem(value: '1', child: Text('1')),
-                    DropdownMenuItem(value: '2', child: Text('2')),
-                    DropdownMenuItem(value: '3', child: Text('3')),
-                    DropdownMenuItem(value: '4', child: Text('4')),
-                    DropdownMenuItem(value: '5', child: Text('5')),
-                  ],
-                  onChanged: (value) {
-                    setState(() {
-                      _rating = value == null || value == 'none'
-                          ? null
-                          : double.parse(value);
-                      _dirty = true;
-                    });
-                  },
-                ),
+                _ratingField(),
                 const SizedBox(height: 12),
-                TextFormField(
-                  controller: _pages,
-                  decoration: const InputDecoration(labelText: 'Pages read'),
-                  keyboardType: TextInputType.number,
-                  onChanged: (_) => _markDirty(),
-                  validator: (value) {
-                    final pages = int.tryParse((value ?? '').trim());
-
-                    if (pages == null || pages < 0) {
-                      return 'Enter a whole number of pages';
-                    }
-                    return null;
-                  },
-                ),
+                _pagesField(),
                 const SizedBox(height: 12),
-                TextFormField(
-                  controller: _notes,
-                  decoration: const InputDecoration(labelText: 'Notes'),
-                  maxLines: 3,
-                  onChanged: (_) => _markDirty(),
-                ),
+                _notesField(),
                 const SizedBox(height: 12),
-                TextFormField(
-                  readOnly: true,
-                  controller: _date,
-                  decoration: const InputDecoration(
-                    labelText: 'Target date',
-                    suffixIcon: Icon(Icons.calendar_month),
-                  ),
-                  onTap: _pickDate,
-                ),
+                _dateField(),
                 const SizedBox(height: 24),
-                FilledButton(
-                  onPressed: _saving ? null : _save,
-                  child: _saving
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('Save'),
-                ),
+                _saveButton(),
               ],
             ),
           ),

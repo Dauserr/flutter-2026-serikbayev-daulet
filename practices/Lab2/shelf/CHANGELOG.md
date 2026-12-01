@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0+3 - 2026-12-01
+
+- Added the Reading insights feature: shelf entries are joined with the cached Open Library catalogue into totals, progress and a responsive book list.
+- A 401 now clears the token and returns the app to the login gate.
+- Added API mapping, auth, auth-gate and insights tests; the suite now has 45 tests.
+- Fixed the hosted collection listing: the app keeps a local index of server IDs and fetches each shelf entry by ID because the service's list endpoint omits created objects.
+- Refactored screens so every `build()` is under 60 lines and removed non-null assertions.
+- Added the final proposal, team notes, decisions, API examples and release checklist.
+
 ## 1.0.0+2 - 2026-12-01
 
 - Final-project baseline: the complete Lab 2 Shelf app.

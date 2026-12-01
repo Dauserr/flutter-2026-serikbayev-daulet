@@ -17,7 +17,55 @@ class _AboutScreenState extends State<AboutScreen> {
   String get _mode {
     if (kReleaseMode) return 'release';
     if (kProfileMode) return 'profile';
+
     return 'debug';
+  }
+
+  List<Widget> _tiles(PackageInfo info) {
+    return [
+      const ListTile(
+        leading: Icon(Icons.info_outline),
+        title: Text('Shelf'),
+        subtitle: Text('Open Library reading tracker'),
+      ),
+      ListTile(
+        leading: const Icon(Icons.tag),
+        title: const Text('Version'),
+        subtitle: Text('${info.version} (${info.buildNumber})'),
+      ),
+      ListTile(
+        leading: const Icon(Icons.build_outlined),
+        title: const Text('Build mode'),
+        subtitle: Text(_mode),
+      ),
+      const ListTile(
+        leading: Icon(Icons.layers_outlined),
+        title: Text('Environment'),
+        subtitle: Text(Env.name),
+      ),
+      const ListTile(
+        leading: Icon(Icons.dns_outlined),
+        title: Text('Catalogue host'),
+        subtitle: Text(Env.catalogueHost),
+      ),
+      const ListTile(
+        leading: Icon(Icons.storage_outlined),
+        title: Text('Collection host'),
+        subtitle: Text(Env.collectionHost),
+      ),
+      ListTile(
+        leading: const Icon(Icons.description_outlined),
+        title: const Text('Licenses'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () {
+          showLicensePage(
+            context: context,
+            applicationName: 'Shelf',
+            applicationVersion: '${info.version} (${info.buildNumber})',
+          );
+        },
+      ),
+    ];
   }
 
   @override
@@ -33,52 +81,7 @@ class _AboutScreenState extends State<AboutScreen> {
             return const Center(child: CircularProgressIndicator());
           }
 
-          return ListView(
-            children: [
-              ListTile(
-                leading: const Icon(Icons.info_outline),
-                title: const Text('Shelf'),
-                subtitle: const Text('Open Library reading tracker'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.tag),
-                title: const Text('Version'),
-                subtitle: Text('${info.version} (${info.buildNumber})'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.build_outlined),
-                title: const Text('Build mode'),
-                subtitle: Text(_mode),
-              ),
-              ListTile(
-                leading: const Icon(Icons.layers_outlined),
-                title: const Text('Environment'),
-                subtitle: Text(Env.name),
-              ),
-              ListTile(
-                leading: const Icon(Icons.dns_outlined),
-                title: const Text('Catalogue host'),
-                subtitle: Text(Env.catalogueHost),
-              ),
-              ListTile(
-                leading: const Icon(Icons.storage_outlined),
-                title: const Text('Collection host'),
-                subtitle: Text(Env.collectionHost),
-              ),
-              ListTile(
-                leading: const Icon(Icons.description_outlined),
-                title: const Text('Licenses'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () {
-                  showLicensePage(
-                    context: context,
-                    applicationName: 'Shelf',
-                    applicationVersion: '${info.version} (${info.buildNumber})',
-                  );
-                },
-              ),
-            ],
-          );
+          return ListView(children: _tiles(info));
         },
       ),
     );

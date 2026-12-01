@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/widgets/async_views.dart';
 import '../../core/widgets/offline_banner.dart';
+import '../insights/widgets/insights_button.dart';
 import '../settings/settings_screen.dart';
 import 'book.dart';
 import 'book_detail_screen.dart';
@@ -48,109 +49,150 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
     );
   }
 
-  Widget _data(CatalogueModel model) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isGrid = constraints.maxWidth >= 600;
-        final Widget list;
+  Widget _grid(CatalogueModel model, int columns) {
+    return GridView.builder(
+      padding: const EdgeInsets.all(12),
+      physics: const AlwaysScrollableScrollPhysics(),
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: columns,
+        childAspectRatio: 0.72,
+        crossAxisSpacing: 10,
+        mainAxisSpacing: 10,
+      ),
+      itemCount: model.items.length,
+      itemBuilder: (context, index) {
+        final book = model.items[index];
 
-        if (isGrid) {
-          list = GridView.builder(
-            padding: const EdgeInsets.all(12),
-            physics: const AlwaysScrollableScrollPhysics(),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: constraints.maxWidth >= 900 ? 3 : 2,
-              childAspectRatio: 0.72,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-            ),
-            itemCount: model.items.length,
-            itemBuilder: (context, index) {
-              final book = model.items[index];
+        return BookCard(book: book, onTap: () => _open(book));
+      },
+    );
+  }
 
-              return BookCard(book: book, onTap: () => _open(book));
-            },
-          );
-        } else {
-          list = ListView.separated(
-            padding: const EdgeInsets.all(12),
-            physics: const AlwaysScrollableScrollPhysics(),
-            itemCount: model.items.length,
-            separatorBuilder: (_, _) => const Divider(height: 1),
-            itemBuilder: (context, index) {
-              final book = model.items[index];
+  Widget _list(CatalogueModel model) {
+    return ListView.separated(
+      padding: const EdgeInsets.all(12),
+      physics: const AlwaysScrollableScrollPhysics(),
+      itemCount: model.items.length,
+      separatorBuilder: (_, _) => const Divider(height: 1),
+      itemBuilder: (context, index) {
+        final book = model.items[index];
+        final cover = book.coverUrl;
 
-              return ListTile(
-                leading: SizedBox(
-                  width: 44,
-                  height: 60,
-                  child: book.coverUrl == null
-                      ? const Icon(Icons.book)
-                      : Image.network(
-                          book.coverUrl!,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => const Icon(Icons.book),
-                        ),
-                ),
-                title: Text(book.title),
-                subtitle: Text(
-                  book.authors.isEmpty
-                      ? 'Unknown author'
-                      : book.authors.map((author) => author.name).join(', '),
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _open(book),
-              );
-            },
-          );
-        }
-
-        return RefreshIndicator(
-          onRefresh: () => model.search(model.query),
-          child: list,
+        return ListTile(
+          leading: SizedBox(
+            width: 44,
+            height: 60,
+            child: cover == null
+                ? const Icon(Icons.book)
+                : Image.network(
+                    cover,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => const Icon(Icons.book),
+                  ),
+          ),
+          title: Text(book.title),
+          subtitle: Text(
+            book.authors.isEmpty
+                ? 'Unknown author'
+                : book.authors.map((author) => author.name).join(', '),
+          ),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => _open(book),
         );
       },
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final model = context.watch<CatalogueModel>();
-    Widget content;
+  Widget _data(CatalogueModel model) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isGrid = constraints.maxWidth >= 600;
+        final content = isGrid
+            ? _grid(model, constraints.maxWidth >= 900 ? 3 : 2)
+            : _list(model);
 
+        return RefreshIndicator(
+          onRefresh: () => model.search(model.query),
+          child: content,
+        );
+      },
+    );
+  }
+
+  Widget _body(CatalogueModel model) {
     if (model.loading) {
-      content = const LoadingView(message: 'Loading books...');
-    } else if (model.error != null) {
-      content = ApiErrorView(
-        error: model.error!,
+      return const LoadingView(message: 'Loading books...');
+    }
+
+    final error = model.error;
+
+    if (error != null) {
+      return ApiErrorView(
+        error: error,
         onRetry: () => model.search(model.query),
       );
-    } else if (model.items.isEmpty) {
-      content = EmptyView(
-        message: 'No books found for “${model.query}”.',
+    }
+
+    if (model.items.isEmpty) {
+      return EmptyView(
+        message: 'No books found for "${model.query}".',
         actionLabel: 'Show Flutter books',
         onAction: () {
           _search.text = 'flutter';
           model.search('flutter');
         },
       );
-    } else {
-      content = _data(model);
-
-      if (model.fromCache) {
-        content = Column(
-          children: [
-            OfflineBanner(onRetry: () => model.search(model.query)),
-            Expanded(child: content),
-          ],
-        );
-      }
     }
+
+    final content = _data(model);
+
+    if (!model.fromCache) return content;
+
+    return Column(
+      children: [
+        OfflineBanner(onRetry: () => model.search(model.query)),
+        Expanded(child: content),
+      ],
+    );
+  }
+
+  Widget _searchField(CatalogueModel model) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      child: TextField(
+        controller: _search,
+        textInputAction: TextInputAction.search,
+        onChanged: (value) => _onChanged(value, model),
+        onSubmitted: (value) => _searchNow(value, model),
+        decoration: InputDecoration(
+          hintText: 'Search Open Library',
+          prefixIcon: const Icon(Icons.search),
+          suffixIcon: _search.text.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: 'Clear search',
+                  onPressed: () {
+                    _search.clear();
+                    _searchNow('', model);
+                  },
+                  icon: const Icon(Icons.close),
+                ),
+          border: const OutlineInputBorder(),
+          isDense: true,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final model = context.watch<CatalogueModel>();
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Shelf'),
         actions: [
+          const InsightsButton(),
           const WishlistButton(),
           IconButton(
             tooltip: 'Settings',
@@ -164,34 +206,10 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
         ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(64),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            child: TextField(
-              controller: _search,
-              textInputAction: TextInputAction.search,
-              onChanged: (value) => _onChanged(value, model),
-              onSubmitted: (value) => _searchNow(value, model),
-              decoration: InputDecoration(
-                hintText: 'Search Open Library',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _search.text.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: 'Clear search',
-                        onPressed: () {
-                          _search.clear();
-                          _searchNow('', model);
-                        },
-                        icon: const Icon(Icons.close),
-                      ),
-                border: const OutlineInputBorder(),
-                isDense: true,
-              ),
-            ),
-          ),
+          child: _searchField(model),
         ),
       ),
-      body: content,
+      body: _body(model),
     );
   }
 }

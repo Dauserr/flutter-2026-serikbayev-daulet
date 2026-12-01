@@ -50,6 +50,17 @@ class FakeShelfRepository implements ShelfRepository {
   }
 
   @override
+  Future<ShelfEntry> getById(String id) async {
+    await _pause();
+
+    for (final entry in _items) {
+      if (entry.id == id) return entry;
+    }
+
+    throw const NotFoundException();
+  }
+
+  @override
   Future<ShelfEntry> create(ShelfEntry entry) async {
     await _pause();
     final saved = entry.copyWith(id: '${_items.length + 1}');

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api/api_exception.dart';
+import '../api/error_message.dart';
 
 class LoadingView extends StatelessWidget {
   const LoadingView({super.key, this.message = 'Loading...'});
@@ -36,6 +37,9 @@ class EmptyView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final label = actionLabel;
+    final action = onAction;
+
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -43,9 +47,9 @@ class EmptyView extends StatelessWidget {
           const Icon(Icons.inbox_outlined, size: 48),
           const SizedBox(height: 12),
           Text(message),
-          if (actionLabel != null && onAction != null) ...[
+          if (label != null && action != null) ...[
             const SizedBox(height: 16),
-            FilledButton(onPressed: onAction, child: Text(actionLabel!)),
+            FilledButton(onPressed: action, child: Text(label)),
           ],
         ],
       ),
@@ -59,17 +63,6 @@ class ApiErrorView extends StatelessWidget {
   final ApiException error;
   final VoidCallback onRetry;
 
-  String get _message {
-    return switch (error) {
-      NoConnectionException() => 'No connection',
-      NotFoundException() => 'Not found',
-      UnauthorizedException() => 'Session expired',
-      ServerException(:final status) => 'Server error $status',
-      BadResponseException(:final detail) =>
-        detail ?? 'Could not read the response',
-    };
-  }
-
   @override
   Widget build(BuildContext context) {
     return Center(
@@ -78,7 +71,7 @@ class ApiErrorView extends StatelessWidget {
         children: [
           const Icon(Icons.cloud_off_outlined, size: 48),
           const SizedBox(height: 12),
-          Text(_message),
+          Text(apiErrorMessage(error)),
           const SizedBox(height: 16),
           FilledButton.icon(
             onPressed: onRetry,

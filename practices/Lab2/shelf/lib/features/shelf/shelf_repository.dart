@@ -3,48 +3,50 @@ import 'package:http/http.dart' as http;
 import '../../core/api/api_client.dart';
 import '../../core/api/api_exception.dart';
 import 'shelf_entry.dart';
+import 'shelf_index.dart';
 
 abstract interface class ShelfRepository {
   Future<List<ShelfEntry>> getAll();
+  Future<ShelfEntry> getById(String id);
   Future<ShelfEntry> create(ShelfEntry entry);
   Future<ShelfEntry> update(ShelfEntry entry);
   Future<void> delete(String id);
 }
 
 class HttpShelfRepository implements ShelfRepository {
-  HttpShelfRepository(this._api);
+  HttpShelfRepository(this._api, this._index);
 
   final ApiClient _api;
+  final ShelfIndex _index;
 
   @override
   Future<List<ShelfEntry>> getAll() async {
-    final response = await _api.get('/objects');
+    final ids = await _index.ids();
+    final entries = <ShelfEntry>[];
 
-    try {
-      final data = _api.decode(response) as List<dynamic>;
+    for (final id in ids) {
+      try {
+        final response = await _api.get('/objects/$id');
 
-      return data
-          .where(
-            (item) =>
-                item is Map<String, dynamic> &&
-                item['data'] is Map<String, dynamic> &&
-                (item['data'] as Map<String, dynamic>).containsKey('bookKey'),
-          )
-          .map((item) => ShelfEntry.fromApi(item as Map<String, dynamic>))
-          .toList();
-    } catch (error) {
-      if (error is ApiException) rethrow;
-
-      throw BadResponseException('shelf: $error');
+        entries.add(_read(response));
+      } on NotFoundException {
+        await _index.remove(id);
+      }
     }
+
+    return entries;
+  }
+
+  @override
+  Future<ShelfEntry> getById(String id) async {
+    final response = await _api.get('/objects/$id');
+
+    return _read(response);
   }
 
   @override
   Future<ShelfEntry> create(ShelfEntry entry) async {
-    final http.Response response = await _api.post(
-      '/objects',
-      entry.toApiJson(),
-    );
+    final response = await _api.post('/objects', entry.toApiJson());
 
     if (response.statusCode != 200 && response.statusCode != 201) {
       throw BadResponseException(
@@ -52,7 +54,12 @@ class HttpShelfRepository implements ShelfRepository {
       );
     }
 
-    return _read(response);
+    final saved = _read(response);
+    final id = saved.id;
+
+    if (id != null) await _index.add(id);
+
+    return saved;
   }
 
   @override
@@ -63,7 +70,9 @@ class HttpShelfRepository implements ShelfRepository {
 
     final response = await _api.put('/objects/$id', entry.toApiJson());
 
-    if (response.statusCode != 200 && response.statusCode != 204) {
+    if (response.statusCode == 204) return entry;
+
+    if (response.statusCode != 200) {
       throw BadResponseException(
         'shelf: expected 200/204, got ${response.statusCode}',
       );
@@ -81,6 +90,8 @@ class HttpShelfRepository implements ShelfRepository {
         'shelf: expected 200/204, got ${response.statusCode}',
       );
     }
+
+    await _index.remove(id);
   }
 
   ShelfEntry _read(http.Response response) {

@@ -40,3 +40,14 @@ The app lives in [`practices/practice_14/users_api`](practices/practice_14/users
 ## Lab 2 - Shelf
 
 A second Flutter app in [`practices/Lab2/shelf`](practices/Lab2/shelf): Open Library catalogue search, a hosted CRUD reading shelf, offline cache, provider state, tests and a signed arm64 release. See its [README](practices/Lab2/shelf/README.md) and [team/ownership notes](practices/Lab2/shelf/TEAM.md).
+
+## Final project - Shelf + Reading insights
+
+The final project continues the Lab 2 Shelf app with one feature on top, as approved by the instructor: a Reading insights dashboard that joins shelf entries with cached Open Library books. It has 9 screens, 45 offline tests and two signed releases.
+
+- App: [`practices/Lab2/shelf`](practices/Lab2/shelf)
+- Proposal: [`PROPOSAL.md`](practices/Lab2/shelf/PROPOSAL.md)
+- Team and ownership: [`TEAM.md`](practices/Lab2/shelf/TEAM.md)
+- Decisions: [`docs/decisions.md`](practices/Lab2/shelf/docs/decisions.md)
+- Final release: [v1.1.0](https://github.com/Dauserr/flutter-2026-serikbayev-daulet/releases/tag/v1.1.0)
+- Baseline release: [v1.0.0](https://github.com/Dauserr/flutter-2026-serikbayev-daulet/releases/tag/v1.0.0)
