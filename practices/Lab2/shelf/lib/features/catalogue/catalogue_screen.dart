@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 
 import '../../core/widgets/async_views.dart';
 import '../../core/widgets/offline_banner.dart';
-import '../insights/widgets/insights_button.dart';
 import '../settings/settings_screen.dart';
 import 'book.dart';
 import 'book_detail_screen.dart';
@@ -192,7 +191,6 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
       appBar: AppBar(
         title: const Text('Shelf'),
         actions: [
-          const InsightsButton(),
           const WishlistButton(),
           IconButton(
             tooltip: 'Settings',

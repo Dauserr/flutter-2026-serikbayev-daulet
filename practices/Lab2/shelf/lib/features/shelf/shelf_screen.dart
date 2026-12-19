@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../../core/api/error_message.dart';
 import '../../core/widgets/async_views.dart';
-import '../insights/widgets/insights_button.dart';
 import '../settings/settings_model.dart';
 import 'shelf_entry.dart';
 import 'shelf_form_screen.dart';
@@ -126,10 +125,7 @@ class ShelfScreen extends StatelessWidget {
     final settings = context.watch<SettingsModel>();
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('My shelf'),
-        actions: const [InsightsButton()],
-      ),
+      appBar: AppBar(title: const Text('My shelf')),
       body: _body(context, model, settings.defaultStatus),
     );
   }

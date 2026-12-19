@@ -12,9 +12,6 @@ import 'features/catalogue/book_repository.dart';
 import 'features/catalogue/catalogue_model.dart';
 import 'features/catalogue/catalogue_screen.dart';
 import 'features/catalogue/fake_book_repository.dart';
-import 'features/insights/fake_insights_repository.dart';
-import 'features/insights/insights_model.dart';
-import 'features/insights/insights_repository.dart';
 import 'features/settings/settings_model.dart';
 import 'features/shelf/fake_shelf_repository.dart';
 import 'features/shelf/shelf_index.dart';
@@ -57,9 +54,6 @@ Future<void> main() async {
   final ShelfRepository shelfRepo = Env.useFakes
       ? FakeShelfRepository()
       : HttpShelfRepository(collectionApi, PrefsShelfIndex(prefs));
-  final InsightsRepository insightsRepo = Env.useFakes
-      ? FakeInsightsRepository()
-      : ShelfInsightsRepository(shelfRepo, bookCache);
 
   runApp(
     MultiProvider(
@@ -73,7 +67,6 @@ Future<void> main() async {
           create: (_) => CatalogueModel(bookRepo)..search('flutter'),
         ),
         ChangeNotifierProvider(create: (_) => ShelfModel(shelfRepo)..load()),
-        ChangeNotifierProvider(create: (_) => InsightsModel(insightsRepo)),
       ],
       child: App(navigatorKey: navigatorKey),
     ),
