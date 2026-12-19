@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1+4 - 2026-12-19
+
+- Removed the Reading insights feature and its tests; the app keeps the catalogue, CRUD shelf, auth/401 gate, secure token, settings, profile photo and About.
+- Kept direct `MaterialPageRoute` navigation across the remaining screens.
+- Updated the README and verification notes for the 32-test build.
+
 ## 1.1.0+3 - 2026-12-01
 
 - Added the Reading insights feature: shelf entries are joined with the cached Open Library catalogue into totals, progress and a responsive book list.
